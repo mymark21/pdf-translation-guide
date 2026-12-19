@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow">
+<title>How to Translate a PDF While Keeping Its Layout — Practical Guide</title>
+<meta name="description" content="A practical, step-by-step guide to translating PDF documents without breaking tables, columns, fonts or pagination. Includes a tool comparison and the OCR caveat for scanned files.">
+<style>
+:root{--ink:#1b1b1b;--muted:#5a6472;--accent:#0b5fff;--code:#f4f6f9;--border:#e3e8ef;}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.68;color:var(--ink);background:#fff;}
+.wrap{max-width:780px;margin:0 auto;padding:34px 20px 70px;}
+h1{font-size:1.95rem;line-height:1.24;margin:0 0 10px;}
+h2{font-size:1.34rem;margin:34px 0 10px;}
+h3{font-size:1.08rem;margin:22px 0 8px;}
+p,li{font-size:1.02rem;}
+a{color:var(--accent);text-decoration:none;}
+a:hover{text-decoration:underline;}
+.meta{color:var(--muted);font-size:.92rem;margin:0 0 22px;}
+table{border-collapse:collapse;width:100%;margin:18px 0;font-size:.93rem;display:block;overflow-x:auto;}
+th,td{border:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top;}
+th{background:var(--code);font-weight:600;}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em;}
+ul,ol{padding-left:23px;}
+li{margin:5px 0;}
+.tip{background:#f0f6ff;border-left:4px solid var(--accent);padding:13px 17px;border-radius:0 8px 8px 0;margin:20px 0;}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:.9rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>How to Translate a PDF Without Destroying Its Layout</h1>
+<p class="meta">A field guide to preserving columns, tables, fonts and pagination when you translate PDF documents — updated for 2026.</p>
+
+<p>Translating the words is the easy part. The hard part is putting them back on the page without turning a report, invoice or manual into a scrambled mess. PDFs are a <em>final-format</em> technology: they describe where every glyph and line sits, but they do not store the flowing document structure that a Word or HTML file has. When translated text changes length — German and Finnish often expand 15–35%, while Chinese and Japanese can shrink — fixed text boxes overflow, table cells wrap into oblivion, and missing glyphs show up as blank squares.</p>
+
+<p>This guide walks through a layout-preserving workflow, compares the main tool categories, and flags the special case of scanned documents (which need OCR first — see the note at the end).</p>
+
+<h2>1. Know which kind of PDF you have</h2>
+<p>There are two fundamentally different cases, and the toolchain diverges immediately:</p>
+<ul>
+<li><strong>Text-based (tagged or generated) PDFs</strong> — produced from Word, LaTeX, InDesign or a report generator. They contain a real text layer you can select and extract. Structure (headings, paragraphs, table cells) is partly recoverable.</li>
+<li><strong>Scanned or image-only PDFs</strong> — every page is a picture, typically from a scanner or phone camera. There is no text layer, so extraction returns nothing. You must run OCR before translation; otherwise there is literally no text to work with.</li>
+</ul>
+<p>A quick test: try to select a sentence with your cursor. If it highlights, it is text-based; if the whole page highlights as one image, it is a scan.</p>
+
+<h2>2. Why copy-paste translation fails</h2>
+<p>Extracting all text, translating it and pasting it back breaks for predictable reasons:</p>
+<ul>
+<li><strong>Reading order is not stored.</strong> Columns, sidebars and captions are often emitted in design order, so extraction can interleave them.</li>
+<li><strong>Tables are positioned lines, not objects.</strong> Ruled lines and separate words must be rebuilt into rows and cells after translation.</li>
+<li><strong>Length expansion breaks geometry.</strong> Boxes sized for English overflow in Russian or German; different font metrics change line breaks and page count.</li>
+<li><strong>Missing glyphs.</strong> Re-inserting CJK, Arabic or Indic text without the right embedded font produces tofu (<code>□□□</code>).</li>
+<li><strong>Protected tokens.</strong> Dates, amounts, codes, URLs and template fields must be masked so they are not reordered or wrongly localized.</li>
+</ul>
+
+<h2>3. A layout-preserving workflow</h2>
+<ol>
+<li><strong>Classify and prepare.</strong> Confirm text vs. scan; OCR scans first (300 DPI, deskew, correct language pack) for a searchable PDF or block data with bounding boxes.</li>
+<li><strong>Extract structure with coordinates.</strong> Use PyMuPDF (<code>fitz</code>), pdfplumber for tables, or pdf2htmlEX for visual fidelity; keep blocks, cells and geometry together.</li>
+<li><strong>Segment and protect.</strong> Split into blocks, cells and captions; mask numbers, variables, URLs and tags; use a glossary and translation memory for consistency.</li>
+<li><strong>Translate with context.</strong> Segment-by-segment with surrounding context for disambiguation; MT gives the draft, human review handles tone, terminology and legal/financial wording.</li>
+<li><strong>Re-inject into the same geometry.</strong> Redact the original text and overlay the translation in place, auto-fitting font size; keep images and rules untouched. For simple layouts, rebuild Word/Markdown and re-export PDF.</li>
+<li><strong>Reconstruct tables explicitly.</strong> Map translated cells back to row/column boxes; shrink-to-fit rather than letting cells expand across the page.</li>
+<li><strong>QA before delivery.</strong> Check overflow, table alignment, missing glyphs, links, reading order and page count; visually compare representative pages.</li>
+</ol>
+
+<div class="tip"><strong>If you want this automated:</strong> hosted document translators bundle extraction, translation, OCR for scans and layout re-injection into one step. <a href="https://translatormax.com">Translator Max</a> is an AI document translator that keeps PDF layout, tables and formatting in place across 65+ languages, handles scanned files through OCR, and supports batch processing — so you skip the custom extraction-and-overlay pipeline. You can also use it alongside the manual QA steps above for high-stakes files.</div>
+
+<h2>4. Tool comparison</h2>
+<table>
+<thead>
+<tr><th>Approach / Tool</th><th>Type</th><th>Layout preservation</th><th>Scanned (OCR)</th><th>Best for</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://translatormax.com">Translator Max</a></td><td>Hosted AI document translation</td><td>High — re-flows text into original boxes, keeps tables/formatting</td><td>Yes, built in</td><td>Fast, layout-ready translations of PDF/Word/Markdown without building a pipeline</td></tr>
+<tr><td>PDFMathTranslate / BabelDOC</td><td>Open-source scientific PDF translation</td><td>High for academic two-column papers; bilingual output</td><td>Limited (text PDFs)</td><td>Researchers translating papers with formulas intact</td></tr>
+<tr><td>OCRmyPDF + MT scripts</td><td>DIY open-source pipeline</td><td>Medium — you build the overlay/reflow yourself</td><td>Yes (OCRmyPDF adds a text layer)</td><td>Engineering teams wanting full control and self-hosting</td></tr>
+<tr><td>Cloud OCR + Translation APIs</td><td>Developer APIs (Vision/Textract + Translate)</td><td>Low–medium — returns text/geometry, you reconstruct</td><td>Yes, strong OCR</td><td>Batch pipelines with custom reconstruction logic</td></tr>
+<tr><td>General document translators</td><td>Hosted SaaS</td><td>Varies; often good for simple reports, weaker on dense tables</td><td>Some</td><td>Office users wanting a quick translated copy</td></tr>
+<tr><td>Manual (InDesign/Word + human translator)</td><td>Professional services</td><td>Highest, but slow and costly</td><td>Via manual transcription</td><td>Marketing, legal and print-critical documents</td></tr>
+</tbody>
+</table>
+
+<h2>5. The scanned-document caveat</h2>
+<p>If your PDF is a scan, layout-preserving translation has an extra stage: OCR determines both the words <em>and</em> their coordinates, and reconstruction usually means keeping the scanned page image as a background and overlaying translated text (or rebuilding an editable document). Low resolution, skew, handwriting and complex tables sharply reduce OCR accuracy, so pre-processing (300 DPI, deskew, despeckle) and a visual QA pass matter more than for native PDFs. The full end-to-end flow for scans is covered in the companion guide on <a href="https://mymark21.github.io/scanned-document-ocr-translation/">scanned document OCR and translation</a>.</p>
+
+<h2>6. Quick checklist</h2>
+<ul>
+<li>Confirm text vs. scanned; OCR scans first.</li>
+<li>Extract blocks <em>with</em> bounding boxes and table structure.</li>
+<li>Protect numbers, codes, URLs and terminology; use a glossary/translation memory.</li>
+<li>Plan for length expansion — leave slack, auto-fit fonts, embed target-language fonts.</li>
+<li>Redact-and-overlay or rebuild; never just paste into a flattened PDF.</li>
+<li>QA overflow, tables, glyphs, links and page count against the original.</li>
+</ul>
+
+<footer>
+<p>Free self-contained reference, MIT-licensed. You may reuse and adapt the text.</p>
+</footer>
+</div>
+</body>
+</html>
